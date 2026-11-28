@@ -7,6 +7,7 @@
 
   var WEEK = ["일", "월", "화", "수", "목", "금", "토"];
   var DAY_LABEL = { weekday: "평일", sat: "토요일", holiday: "공휴일" };
+  var HAS_MAP = !!document.getElementById("map");   // 지역 페이지에 전체 지도가 있는지
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -116,7 +117,9 @@
       "<span>" + (l.ne ? "단속 미시행" : (l.e ? "단속 " + esc(l.e) : "단속 정보 없음")) + "</span>" + dist + "</div>" +
       '<dl class="hours">' + hoursRows + "</dl>" +
       '<div class="lot-actions"><a class="btn primary" target="_blank" rel="noopener nofollow" href="https://map.naver.com/p/search/' + q + '">네이버지도</a>' +
-      '<a class="btn" target="_blank" rel="noopener nofollow" href="https://map.kakao.com/link/search/' + q + '">카카오맵</a>' + tel + "</div></article>";
+      '<a class="btn" target="_blank" rel="noopener nofollow" href="https://map.kakao.com/link/search/' + q + '">카카오맵</a>' +
+      (HAS_MAP && l.y && l.x ? '<button class="btn ghost map-jump" type="button" data-id="' + esc(l.i) + '">지도에서 보기</button>' : "") +
+      tel + "</div></article>";
   }
 
   function distanceKm(a, b) {
@@ -185,6 +188,8 @@
       if (shownEl) shownEl.textContent = arr.length ? "전체 " + num(arr.length) + "곳 중 " + num(show.length) + "곳 표시" : "0곳";
       if (emptyEl) emptyEl.hidden = arr.length !== 0;
       if (moreBtn) moreBtn.hidden = show.length >= arr.length;
+      // 전체 지도 핀을 검색어·필터 결과와 맞춘다 (static/map.js)
+      if (window.__regionMapSync) window.__regionMapSync(arr, state.q);
     }
 
     if (qEl) {

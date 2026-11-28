@@ -12,16 +12,19 @@
 ```
 index.html               메인(전국 검색·지역 선택)
 regions.html             전체 시·군·구 목록
-regions/{slug}.html     시·도 허브 17장 + 시·군·구 203장
+regions/{slug}.html     시·도 허브 17장 + 시·군·구 203장 (상단 전체 지도 포함)
 guide.html, guide/*.html 이용 안내 글
 about / contact / privacy / 404.html
 static/style.css, app.js, search-index.json
+static/map.js, map.css   지역 페이지 전체 지도(Leaflet·OSM)
+static/leaflet/          Leaflet 1.9.4 로컬 벤더링(CSS·JS·이미지, 외부 CDN 불필요)
 data/parking.json|csv    정제 데이터 (CSV 내려받기 제공)
 data/regions.json        지역 집계
 data/raw/*.json.gz       공공데이터 원본(압축)
 scripts/collect.py       수집·정제
 scripts/check_links.py   링크·canonical·sitemap 검사
 scripts/check_subpath.py 서브경로(/parking/) 배포 검수
+scripts/check_map.py     지역 전체 지도 기능 검수(로컬·라이브)
 scripts/screenshot.py    미리보기 스크린샷
 ```
 
@@ -32,6 +35,7 @@ python3 scripts/collect.py     # 공공데이터 다시 받아 data/ 갱신 (--f
 python3 build.py               # HTML 전체 생성
 python3 scripts/check_links.py # 링크·구조 검사 (오류 0건이어야 함)
 python3 scripts/check_subpath.py  # /parking/ 서브경로 렌더링 검수
+python3 scripts/check_map.py   # 지역 전체 지도·핀·말풍선·검색 연동 검수
 ```
 
 ## 배포

@@ -19,6 +19,8 @@ from urllib.parse import urlparse, unquote, parse_qs
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE_URL = "https://itdy2025.github.io/parking"
 SKIP_SCHEMES = ("http://", "https://", "mailto:", "tel:", "data:", "javascript:", "#")
+# 서치콘솔 소유권 확인 파일처럼 화면이 아닌 HTML 파일은 페이지 구조 검사에서 뺍니다.
+SKIP_PAGES = ("google09f9a10e651d2a2d.html",)
 
 
 class Collector(HTMLParser):
@@ -112,7 +114,7 @@ def html_files():
     for base, dirs, files in os.walk(ROOT):
         dirs[:] = [d for d in dirs if d not in (".git", "data", "scripts", "static", "node_modules")]
         for f in files:
-            if f.endswith(".html"):
+            if f.endswith(".html") and f not in SKIP_PAGES:
                 out.append(os.path.join(base, f))
     return sorted(out)
 

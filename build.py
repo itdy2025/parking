@@ -376,6 +376,33 @@ def type_counts(lots):
     return {t: sum(1 for x in lots if x["type"] == t) for t in ("노외", "노상", "부설")}
 
 
+def map_panel(sido, sg, lots):
+    """지역 페이지 상단 전체 지도 패널 (좌표가 있는 주차장만 핀 표시)."""
+    mapped = [x for x in lots if x.get("lat") and x.get("lng")]
+    if not mapped:
+        return ""
+    open24 = sum(1 for x in mapped if x["open24"])
+    day = len(mapped) - open24
+    return """<div class="map-panel" id="map-panel">
+    <div class="map-head">
+      <div class="map-head-text">
+        <h2>지도에서 한눈에 보기</h2>
+        <p>핀을 누르면 주차장 이름·주차면 수·운영시간과 길찾기 링크가 바로 뜹니다. <b id="map-visible">{n}</b>곳 표시 중</p>
+      </div>
+      <div class="map-legend" aria-label="지도 범위">
+        <span><i class="pin-key pin-24" aria-hidden="true">24</i>24시간 개방 <b>{open24}</b></span>
+        <span><i class="pin-key pin-day" aria-hidden="true">P</i>시간제 운영 <b>{day}</b></span>
+        <span class="map-btns" id="map-btns"></span>
+      </div>
+    </div>
+    <div id="map" role="application" aria-label="{aria}"></div>
+    <noscript><p class="map-noscript">지도를 보려면 브라우저에서 자바스크립트를 켜 주세요. 아래 목록에서 주소와 네이버지도·카카오맵 링크를 확인할 수 있습니다.</p></noscript>
+    <p class="map-foot"><span id="map-note">지도는 확대·축소 단추로 조정하고, 핀을 누르면 주차장 정보가 열립니다.</span><span>지도 &copy; OpenStreetMap contributors</span></p>
+  </div>
+""".format(n=comma(len(mapped)), open24=comma(open24), day=comma(day),
+           aria=esc("%s %s 무료 공영주차장 지도" % (sido, sg)))
+
+
 def faq_block(items, with_schema=True):
     html = []
     for q, a in items:
@@ -455,6 +482,14 @@ def build_index(meta, lots, partial, regions):
          "있습니다. 이 사이트는 지자체가 공공데이터포털에 등록한 자료만 사용합니다. 아직 등록되지 않았거나 "
          "민영·사설 무료 주차장, 건물 부설로 개방 중인 곳은 빠져 있을 수 있습니다. "
          "목록에 없다고 해서 무료 주차장이 없는 것은 아닙니다."),
+        ("주말이나 공휴일에 무료로 주차할 수 있는 곳이 있나요?",
+         "토요일이나 공휴일에도 운영하는 무료 공영주차장이 %s곳입니다. 요금 정보가 '무료'이므로 요일과 관계없이 "
+         "무료이지만, 공휴일 무료 주차장은 평일과 운영시간이 다를 수 있습니다. 지역 페이지의 지도에서 위치를 확인하고 "
+         "각 카드의 공휴일 운영시간을 함께 보세요." % comma(c["weekend"])),
+        ("동네 무료 공영주차장이 어디 있는지 어떻게 알 수 있나요?",
+         "시·도와 시·군·구를 골라 지역 페이지를 열면 위쪽 전체 지도에 그 지역 무료 공영주차장이 핀으로 표시됩니다. "
+         "핀을 누르면 주차장 이름·주차면 수·운영시간과 네이버지도·카카오맵 길찾기 링크가 열리고, 목록에서 "
+         "'내 위치에서 가까운 순'으로 정렬하면 지금 있는 곳 가까운 동네 무료 공영주차장부터 볼 수 있습니다."),
     ]
     faq_html, faq_schema = faq_block(faqs)
 
@@ -462,9 +497,11 @@ def build_index(meta, lots, partial, regions):
         {"@type": "WebSite", "name": SITE_NAME, "url": SITE_URL + "/", "inLanguage": "ko",
          "description": "전국 무료 공영주차장 %s곳의 위치·운영시간·주차면 수를 시·군·구별로 안내합니다." % comma(total)},
         {"@type": "Dataset", "name": "전국 무료 공영주차장 목록",
-         "description": "공공데이터포털 전국주차장정보표준데이터에서 공영·무료 주차장만 추려 정리한 목록",
+         "description": "공공데이터포털 전국주차장정보표준데이터에서 공영·무료 주차장만 추려 시·도·시·군·구별 위치와 운영시간·주차면 수로 정리한 전국 무료 공영주차장 목록",
          "url": SITE_URL + "/about.html", "license": "https://www.data.go.kr/ugs/selectPortalPolicyView.do",
          "creator": {"@type": "Organization", "name": SITE_NAME},
+         "keywords": ["무료 공영주차장", "24시간 무료 주차장", "야간 무료 개방 주차장",
+                      "주말 무료 주차장", "공휴일 무료 주차장", "동네 무료 공영주차장 위치"],
          "spatialCoverage": "대한민국", "temporalCoverage": "2026",
          "isAccessibleForFree": True,
          "distribution": {"@type": "DataDownload", "encodingFormat": "text/csv",
@@ -478,7 +515,8 @@ def build_index(meta, lots, partial, regions):
     <span class="hero-eyebrow">공공데이터 기준 · {ref}</span>
     <h1>전국 <em>무료 공영주차장</em><br>{total}곳, 지역과 시간으로 찾기</h1>
     <p class="lead">지자체가 공공데이터포털에 등록한 전국 주차장 자료에서 <b>요금이 무료인 공영주차장만</b> 모았습니다.
-      시·군·구별 목록과 운영시간, 주차면 수, 지도 링크를 한 화면에서 확인하세요.</p>
+      시·군·구별 목록과 운영시간, 주차면 수, 지도 링크를 한 화면에서 확인하세요.
+      24시간 무료 주차장, 야간 무료 개방 주차장, 주말·공휴일 무료 주차장까지 조건별로 골라 볼 수 있습니다.</p>
     <div class="hero-stats">
       <div class="stat"><b>{total}곳</b><span>무료 공영주차장</span></div>
       <div class="stat"><b>{spaces}면</b><span>주차면 합계</span></div>
@@ -574,12 +612,12 @@ def build_index(meta, lots, partial, regions):
     tree = {s["sido"]: [[g["name"], g["slug"], g["count"]] for g in s["sigungu"]] for s in regions}
     extra = ('<script>window.__REGION_TREE__=%s;</script>\n' % json_ld(tree))
 
-    title = "전국 무료 공영주차장 %s곳 찾기 — 지역별 목록·운영시간" % comma(total)
-    desc = ("전국 무료 공영주차장 %s곳을 시·도·시·군·구별로 정리했습니다. 24시간 개방 %s곳, 주차면 %s면. "
-            "주차장명·주소 검색과 지도 링크, 운영시간을 한 번에 확인하세요."
-            % (comma(total), comma(c["open24"]), comma(c["total_spaces"])))
+    title = "전국 무료 공영주차장 %s곳 — 24시간·야간·주말 무료 주차 지도" % comma(total)
+    desc = ("전국 무료 공영주차장 %s곳을 시·도·시·군·구별 지도와 목록으로 정리했습니다. 24시간 무료 주차장 %s곳, "
+            "야간·주말·공휴일 무료 개방 여부와 주차면·운영시간, 동네 무료 공영주차장 위치까지 한 번에 확인하세요."
+            % (comma(total), comma(c["open24"])))
     html = head(title, desc, "", 0, extra=extra, jsonld=jsonld,
-                keywords="무료주차장,공영주차장,무료 공영주차장,24시간 주차장,야간 무료 주차,주차장 찾기")
+                keywords="무료주차장,공영주차장 무료,무료 공영주차장,24시간 무료 주차장,야간 무료 개방 주차장,주말 무료 주차장,공휴일 무료 주차장,동네 무료 공영주차장 위치,주차장 찾기")
     html += body + foot(0, meta)
     write("index.html", html)
     return total
@@ -707,11 +745,12 @@ def build_sido(s, lots, meta, prev_reg, next_reg):
            ad=ad_slot("top"), ad_mid=ad_slot("middle"), sg=len(s["sigungu"]), sg_items=sg_items, rows=rows, faq=faq_html,
            pager="".join(pager), ad_bottom=ad_slot("bottom"))
 
-    title = "%s 무료 공영주차장 %s곳 — 시·군·구별 목록·운영시간" % (full, comma(cnt))
-    desc = ("%s 무료 공영주차장 %s곳을 시·군·구별로 정리했습니다. 24시간 개방 %s곳, 주차면 %s면. "
-            "주소·운영시간·지도 링크 제공." % (full, comma(cnt), comma(s["open24"]), comma(s["spaces"])))
+    title = "%s 무료 공영주차장 %s곳 — 24시간·야간·주말 무료 주차" % (full, comma(cnt))
+    desc = ("%s 무료 공영주차장 %s곳을 시·군·구별로 정리했습니다. 24시간 무료 주차장 %s곳, 주차면 %s면. "
+            "주소·운영시간·지도 링크와 주말·공휴일 무료 여부까지 한 번에 확인하세요."
+            % (full, comma(cnt), comma(s["open24"]), comma(s["spaces"])))
     html = head(title, desc, "regions/%s.html" % s["slug"], 1, jsonld=jsonld,
-                keywords="%s 무료주차장,%s 공영주차장,무료 주차" % (sido, sido))
+                keywords="%s 무료주차장,%s 공영주차장 무료,%s 24시간 무료 주차장,%s 주말 무료 주차" % (sido, sido, sido, sido))
     html += body + foot(1, meta)
     write("regions/%s.html" % s["slug"], html)
 
@@ -733,10 +772,15 @@ def build_region(s, g, lots, partials, meta, prev_reg, next_reg):
     tc = type_counts(lots)
     biggest = top_lots(lots, 2)
     night_top = top_lots([x for x in lots if x["open24"]], 2)
+    map_html = map_panel(sido, sg, lots)
 
     lead = ("%s %s에서 요금이 무료인 공영주차장은 %s곳, 주차면은 모두 %s면입니다. "
-            "24시간 개방으로 등록된 곳이 %s곳, 밤 10시 이후까지 여는 곳이 %s곳이고 %s입니다." % (
+            "24시간 개방으로 등록된 곳이 %s곳, 밤 10시 이후까지 여는 곳이 %s곳이고 %s입니다. " % (
                 sido, sg, comma(cnt), comma(spaces), comma(open24), comma(night), type_phrase(tc)))
+    if map_html:
+        lead += "아래 지도에서 동네 무료 공영주차장 위치를 한눈에 확인하고, 카드에서 주말·공휴일 무료 여부와 운영시간을 보세요."
+    else:
+        lead += "아래 목록에서 주차장별 주소·운영시간·주차면 수를 확인하세요."
 
     chips = "".join('<button type="button" class="chip" data-filter="%s" aria-pressed="false">%s</button>'
                     % (k, esc(v)) for k, v in CHIPS_REGION)
@@ -770,8 +814,12 @@ def build_region(s, g, lots, partials, meta, prev_reg, next_reg):
          "다만 지자체가 운영시간을 일괄로 00:00~23:59로 입력한 경우가 있어, 늦은 밤 이용 전에는 현장 안내나 전화 확인이 안전합니다."
          % (comma(open24), esc(", ".join(x["name"] for x in night_top) or "자료 없음"))),
         ("주말·공휴일에도 무료인가요?",
-         "토요일이나 공휴일 운영으로 등록된 곳은 %s곳입니다. 무료 여부는 요금 정보가 '무료'이므로 요일과 관계없이 무료지만, "
-         "공휴일 운영시간은 평일과 다를 수 있습니다. 각 주차장의 공휴일 시간을 확인하세요." % comma(weekend)),
+         "토요일이나 공휴일 운영으로 등록된 곳은 %s곳입니다. 요금 정보가 '무료'이므로 요일과 관계없이 무료지만, "
+         "공휴일 무료 주차장은 평일과 운영시간이 다를 수 있습니다. 각 주차장 카드의 공휴일 시간을 확인하세요." % comma(weekend)),
+        ("내 동네(집 근처) 무료 공영주차장 위치는 어떻게 찾나요?",
+         "이 페이지 위쪽 전체 지도에 %s %s의 무료 공영주차장 %s곳 위치가 핀으로 표시됩니다. 핀을 누르면 주차장 이름·주차면 수·"
+         "운영시간과 네이버지도·카카오맵 길찾기 링크가 열립니다. 목록에서 정렬을 '내 위치에서 가까운 순'으로 바꾸면 지금 있는 곳에서 "
+         "가까운 동네 무료 공영주차장부터 볼 수 있습니다." % (sido, sg, comma(cnt))),
         ("주차 단속이나 견인은 없나요?",
          "이 지역 무료 공영주차장 %s곳 중 %s곳이 단속 '미시행'으로 등록되어 있습니다. "
          "다만 주차 구획 밖 주차, 소방시설 앞 주차, 장기 방치는 별도로 제재될 수 있고, 주차장 주변 도로의 불법주정차 단속과는 다릅니다."
@@ -808,7 +856,7 @@ def build_region(s, g, lots, partials, meta, prev_reg, next_reg):
     jsonld = {"@context": "https://schema.org", "@graph": [
         {"@type": "CollectionPage", "name": "%s %s 무료 공영주차장 %s곳" % (sido, sg, comma(cnt)),
          "url": url_for("regions/%s.html" % g["slug"]), "inLanguage": "ko",
-         "description": "%s %s 무료 공영주차장 %s곳의 주소·운영시간·주차면 수" % (sido, sg, comma(cnt))},
+         "description": "%s %s 무료 공영주차장 %s곳의 지도 위치·주소·운영시간·주차면 수" % (sido, sg, comma(cnt))},
         {"@type": "ItemList", "name": "%s %s 무료 공영주차장" % (sido, sg), "numberOfItems": len(item_list),
          "itemListElement": item_list},
         {"@type": "BreadcrumbList", "itemListElement": [
@@ -827,6 +875,7 @@ def build_region(s, g, lots, partials, meta, prev_reg, next_reg):
     <p class="meta">기준 {ref} · 자료: 공공데이터포털 전국주차장정보표준데이터 · 방문 전 현장 확인 권장</p>
   </header>
   {ad_top}
+  {map}
   <div class="toolbar">
     <div class="grow"><input type="search" id="region-q" placeholder="{sg} 주차장명·주소로 찾기" autocomplete="off" aria-label="이 지역에서 검색"></div>
     <select id="region-sort" aria-label="정렬">
@@ -852,17 +901,29 @@ def build_region(s, g, lots, partials, meta, prev_reg, next_reg):
 <script type="application/json" id="region-data">{data}</script>
 """.format(crumb=breadcrumb([("홈", "index.html"), (sido, "regions/%s.html" % s["slug"]), (sg, None)], 1),
            sido=esc(sido), sg=esc(sg), cnt=comma(cnt), lead=esc(lead), ref=esc(meta["reference_month"]),
-           ad_top=ad_slot("top"), chips=chips, cards=static_cards, more_hidden=more_hidden,
+           ad_top=ad_slot("top"), map=map_html, chips=chips, cards=static_cards, more_hidden=more_hidden,
            partial=partial_html, ad_mid=ad_slot("middle"), faq=faq_html, nearby=nearby,
            sido_slug=esc(s["slug"]), full_sido=esc(full_sido), pager="".join(pager),
            ad_bottom=ad_slot("bottom"), data=data_json)
 
-    title = "%s %s 무료 공영주차장 %s곳 — 주소·운영시간·지도" % (sido, sg, comma(cnt))
-    desc = ("%s %s 무료 공영주차장 %s곳. 24시간 개방 %s곳, 주차면 %s면. 주차장별 주소·운영시간·"
-            "주차면 수와 네이버지도·카카오맵 링크를 정리했습니다."
-            % (sido, sg, comma(cnt), comma(open24), comma(spaces)))
-    html = head(title, desc, "regions/%s.html" % g["slug"], 1, jsonld=jsonld,
-                keywords="%s %s 무료주차장,%s 공영주차장,%s 주차" % (sido, sg, sg, sg))
+    title = (("%s %s 무료 공영주차장 %s곳 — 지도·운영시간·주차면" if map_html else
+              "%s %s 무료 공영주차장 %s곳 — 주소·운영시간·주차면") % (sido, sg, comma(cnt)))
+    if map_html:
+        desc = ("%s %s 무료 공영주차장 %s곳을 지도에서 한눈에. 24시간 무료 주차장 %s곳의 주차면·운영시간과 "
+                "동네 무료 공영주차장 위치, 주말·공휴일 무료 여부를 함께 정리했습니다."
+                % (sido, sg, comma(cnt), comma(open24)))
+    else:
+        desc = ("%s %s 무료 공영주차장 %s곳. 24시간 무료 주차장 %s곳의 주소·주차면·운영시간과 "
+                "주말·공휴일 무료 여부, 네이버지도·카카오맵 길찾기 링크를 정리했습니다."
+                % (sido, sg, comma(cnt), comma(open24)))
+    map_head = ""
+    if map_html:
+        map_head = ('<link rel="stylesheet" href="../static/leaflet/leaflet.css">\n'
+                    '<link rel="stylesheet" href="../static/map.css">\n'
+                    '<script src="../static/leaflet/leaflet.js" defer></script>\n'
+                    '<script src="../static/map.js" defer></script>\n')
+    html = head(title, desc, "regions/%s.html" % g["slug"], 1, extra=map_head, jsonld=jsonld,
+                keywords="%s %s 무료주차장,%s 공영주차장 무료,%s 24시간 무료 주차장,%s 야간 무료 개방,동네 무료 공영주차장 위치" % (sido, sg, sg, sg, sg))
     html += body + foot(1, meta)
     write("regions/%s.html" % g["slug"], html)
 
@@ -1315,16 +1376,19 @@ def build_misc(meta, page_count, lot_count):
 ```
 index.html               메인(전국 검색·지역 선택)
 regions.html             전체 시·군·구 목록
-regions/{{slug}}.html     시·도 허브 17장 + 시·군·구 {sg}장
+regions/{{slug}}.html     시·도 허브 17장 + 시·군·구 {sg}장 (상단 전체 지도 포함)
 guide.html, guide/*.html 이용 안내 글
 about / contact / privacy / 404.html
 static/style.css, app.js, search-index.json
+static/map.js, map.css   지역 페이지 전체 지도(Leaflet·OSM)
+static/leaflet/          Leaflet 1.9.4 로컬 벤더링(CSS·JS·이미지, 외부 CDN 불필요)
 data/parking.json|csv    정제 데이터 (CSV 내려받기 제공)
 data/regions.json        지역 집계
 data/raw/*.json.gz       공공데이터 원본(압축)
 scripts/collect.py       수집·정제
 scripts/check_links.py   링크·canonical·sitemap 검사
 scripts/check_subpath.py 서브경로(/parking/) 배포 검수
+scripts/check_map.py     지역 전체 지도 기능 검수(로컬·라이브)
 scripts/screenshot.py    미리보기 스크린샷
 ```
 
@@ -1335,6 +1399,7 @@ python3 scripts/collect.py     # 공공데이터 다시 받아 data/ 갱신 (--f
 python3 build.py               # HTML 전체 생성
 python3 scripts/check_links.py # 링크·구조 검사 (오류 0건이어야 함)
 python3 scripts/check_subpath.py  # /parking/ 서브경로 렌더링 검수
+python3 scripts/check_map.py   # 지역 전체 지도·핀·말풍선·검색 연동 검수
 ```
 
 ## 배포
