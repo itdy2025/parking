@@ -1,0 +1,51 @@
+{
+ "name": "전국주차장정보표준데이터 (공영·무료)",
+ "provider": "행정안전부 공공데이터포털 · 지방자치단체 제공",
+ "dataset_id": "15012896",
+ "page_url": "https://www.data.go.kr/data/15012896/standard.do",
+ "data_api": "https://www.data.go.kr/download/standard.json?publicDataPk=15012896",
+ "license": "공공데이터포털 이용허락범위(출처 표시)",
+ "collected_at": "2026-11-29 00:39 KST",
+ "reference_month": "2026년 11월",
+ "reference_date_range": [
+  "2026-04-08",
+  "2026-11-18"
+ ],
+ "counts": {
+  "source_rows": 19012,
+  "kept_free_public": 12457,
+  "partial_free": 195,
+  "duplicates_removed": 423,
+  "dropped": {
+   "no_region": 0,
+   "bad_fee": 4494,
+   "no_name": 0,
+   "private": 943
+  },
+  "by_fee": {
+   "무료": 12979,
+   "유료": 5332,
+   "유료+무료": 1,
+   "혼합": 700
+  },
+  "total_spaces": 552942,
+  "open24": 11576,
+  "night": 12109,
+  "weekend": 12450,
+  "no_enforce": 11973,
+  "by_type": {
+   "노외": 8209,
+   "노상": 3477,
+   "부설": 771
+  },
+  "sido": 17,
+  "sigungu": 203
+ },
+ "files": {
+  "json": "data/parking.json",
+  "csv": "data/parking.csv",
+  "regions": "data/regions.json",
+  "raw": "data/raw/standard.json.gz"
+ },
+ "note": "공공데이터포털 표준데이터에 등록된 사실 정보만 정리했습니다. 요금·운영시간은 지자체가 입력한 기준일자 시점 값이라 현장과 다를 수 있습니다."
+}

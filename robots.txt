@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://itdy2025.github.io/parking/sitemap.xml

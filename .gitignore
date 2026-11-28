@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# macOS
+.DS_Store
+.AppleDouble
+._*
+
+# Editor / OS
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+
+# Local env & secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Logs & temp
+*.log
+tmp/
+.cache/
